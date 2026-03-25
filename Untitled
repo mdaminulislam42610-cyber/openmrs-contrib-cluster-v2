@@ -1,0 +1,10 @@
+curl -sfL https://get.k3s.io | sh -s - server   --write-kubeconfig-mode 644   --disable servicelb   --disable traefik
+
+kubectl get nodes
+
+export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+mkdir -p ~/.kube
+sudo cp /etc/rancher/k3s/k3s.yaml ~/.kube/config
+sudo chown $USER ~/.kube/config
+
+curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
