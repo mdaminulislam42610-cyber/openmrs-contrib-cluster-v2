@@ -19,34 +19,47 @@ Use these as a practical baseline:
 
 ## 1) Create and Configure the LXC on Proxmox Host
 
-Pick your container ID (example: `120`), then run on Proxmox host:
+Use this command on Proxmox host (your provided spec):
 
 ```bash
+# Example create command (replace CT ID/IP/password as needed)
+pct create 161 local:vztmpl/ubuntu-24.04-standard_24.04-2_amd64.tar.zst \
+  --hostname CT161 \
+  --password 'Emr#2500' \
+  --unprivileged 0 \
+  --cores 4 \
+  --memory 8192 \
+  --swap 2048 \
+  --rootfs local:100 \
+  --net0 name=eth0,bridge=vmbr0,firewall=1,gw=192.168.68.1,ip=192.168.68.61/24,type=veth \
+  --ostype ubuntu \
+  --features nesting=1,keyctl=1 \
+  --start 0
+
 # Enable required LXC features
-pct set 120 -features nesting=1,keyctl=1
+pct set 161 -features nesting=1,keyctl=1
 
 # Give enough resources
-pct set 120 -cores 4
-pct set 120 -memory 8192
-pct set 120 -swap 2048
+pct set 161 -cores 4
+pct set 161 -memory 8192
+pct set 161 -swap 2048
 
 # Optional but recommended for stability
-pct set 120 -onboot 1
+pct set 161 -onboot 1
 ```
 
-Append these lines to `/etc/pve/lxc/120.conf` (replace `120` with your CT ID):
+Append these lines to `/etc/pve/lxc/161.conf`:
 
 ```ini
 lxc.apparmor.profile: unconfined
 lxc.cgroup2.devices.allow: a
-lxc.cap.drop:
 lxc.mount.auto: proc:rw sys:rw
 ```
 
 Then restart the container:
 
 ```bash
-pct restart 120
+pct restart 161
 ```
 
 ## 2) Prepare OS Inside the LXC
@@ -54,7 +67,7 @@ pct restart 120
 Enter container shell:
 
 ```bash
-pct enter 120
+pct enter 161
 ```
 
 Install base packages:
@@ -103,7 +116,27 @@ curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
 helm version
 ```
 
-## 5) Deploy OpenMRS (Backend + DB)
+## 5) Install ingress-nginx
+
+This chart uses `nginx` as the ingress class (`global.defaultIngressClass=nginx`), so we must install `ingress-nginx`.
+
+```bash
+kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/cloud/deploy.yaml
+kubectl wait --namespace ingress-nginx \
+  --for=condition=ready pod \
+  --selector=app.kubernetes.io/component=controller \
+  --timeout=180s
+```
+
+For LXC access from the host network, expose it as `NodePort`:
+
+```bash
+kubectl patch svc ingress-nginx-controller -n ingress-nginx \
+  -p '{"spec":{"type":"NodePort"}}'
+kubectl get svc -n ingress-nginx ingress-nginx-controller
+```
+
+## 6) Deploy OpenMRS (Backend + DB)
 
 Inside LXC:
 
@@ -127,7 +160,7 @@ helm upgrade --install openmrs-backend . \
   --set replicaCount=1
 ```
 
-## 6) Deploy Frontend
+## 7) Deploy Frontend
 
 ```bash
 cd ../openmrs-frontend
@@ -137,14 +170,7 @@ helm upgrade --install openmrs-frontend . \
   --set ingress.enabled=true
 ```
 
-## 7) Access from Browser
-
-If your ingress service is not reachable by default, patch to NodePort:
-
-```bash
-kubectl patch svc traefik -n kube-system -p '{"spec":{"type":"NodePort"}}'
-kubectl get svc -n kube-system traefik
-```
+## 8) Access from Browser
 
 Then access:
 

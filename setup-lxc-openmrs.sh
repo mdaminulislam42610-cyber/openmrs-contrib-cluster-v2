@@ -4,7 +4,7 @@ set -euo pipefail
 # Usage:
 #   sudo bash setup-lxc-openmrs.sh <CTID>
 # Example:
-#   sudo bash setup-lxc-openmrs.sh 120
+#   sudo bash setup-lxc-openmrs.sh 161
 #
 # This runs on Proxmox host and applies base LXC settings
 # recommended for k3s/OpenMRS.
@@ -44,7 +44,6 @@ ensure_line() {
 echo "[2/5] Ensuring required LXC config lines..."
 ensure_line "lxc.apparmor.profile: unconfined"
 ensure_line "lxc.cgroup2.devices.allow: a"
-ensure_line "lxc.cap.drop:"
 ensure_line "lxc.mount.auto: proc:rw sys:rw"
 
 echo "[3/5] Restarting container..."

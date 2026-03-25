@@ -69,10 +69,10 @@ openmrs-backend:
   resources:
     limits:
       cpu: 1.0
-      memory: 2Gi
+      memory: 3Gi
     requests:
       cpu: 200m
-      memory: 1536Mi
+      memory: 2Gi
 
 openmrs-frontend:
   enabled: true

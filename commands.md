@@ -2,6 +2,23 @@
 
 Use these commands in order on your Linux VM/LXC where k3s is installed.
 
+## 0) Create LXC on Proxmox host (optional, if not created yet)
+
+```bash
+pct create 161 local:vztmpl/ubuntu-24.04-standard_24.04-2_amd64.tar.zst \
+  --hostname CT161 \
+  --password 'Emr#2500' \
+  --unprivileged 0 \
+  --cores 4 \
+  --memory 8192 \
+  --swap 2048 \
+  --rootfs local:100 \
+  --net0 name=eth0,bridge=vmbr0,firewall=1,gw=192.168.68.1,ip=192.168.68.61/24,type=veth \
+  --ostype ubuntu \
+  --features nesting=1,keyctl=1 \
+  --start 0
+```
+
 ## 1) Install k3s and verify
 
 ```bash
